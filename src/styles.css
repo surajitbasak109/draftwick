@@ -16,6 +16,8 @@
   --hl-number: #d9a86c;
   --hl-keyword: #c792ea;
   --hl-comment: #7d8590;
+  --hl-function: #dcd08a;
+  --hl-type: #4ec9b0;
   --toast-bg: #2c2e33;
   --menu-bg: #25272b;
   --menu-border: #3a3d43;
@@ -58,6 +60,8 @@
     --hl-number: #b45309;
     --hl-keyword: #7e22ce;
     --hl-comment: #4b5563;
+    --hl-function: #795e26;
+    --hl-type: #0e7490;
     --toast-bg: #24272b;
     --menu-bg: #ffffff;
     --menu-border: #dcdfe5;
@@ -90,6 +94,8 @@
   --hl-number: #b45309;
   --hl-keyword: #7e22ce;
   --hl-comment: #4b5563;
+  --hl-function: #795e26;
+  --hl-type: #0e7490;
   --toast-bg: #24272b;
   --menu-bg: #ffffff;
   --menu-border: #dcdfe5;

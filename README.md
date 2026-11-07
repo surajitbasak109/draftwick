@@ -27,6 +27,7 @@ Built with [Tauri 2](https://tauri.app/) (Rust), vanilla TypeScript and [CodeMir
 - **Type first, name later.** A new draft is a file named by date and time (`2026-10-27 14-05.md`) the moment you type. Rename it whenever you like.
 - **Autosave.** Saved a few seconds after you stop typing (5 seconds by default), and when you switch drafts or close the window.
 - **Draft list and quick switcher.** A sidebar of your drafts, newest first, and `Ctrl+P` to jump to one by typing part of its name.
+- **Code blocks in colour.** A fenced block such as ` ```js ` or ` ```php ` is highlighted in its language while you type: JavaScript, TypeScript, PHP, shell, Rust, Python, JSON, CSS, HTML, SQL, YAML, Go, Java, C, C++, C#, Ruby and about a hundred more. Each language loads only when a block first uses it.
 - **Markdown highlighting**, a status bar (draft name, line and column, characters selected, saved or unsaved), find and replace, multiple cursors, and list continuation on Enter.
 - **Preview.** View > Preview (`Ctrl+Shift+P`) shows a Markdown draft as formatted text in place of the editor, opened where your cursor is; `Esc` or the shortcut goes back. Web and mail links open in your browser or mail app.
 - **Export as HTML.** File > Export as HTML… saves your selection, or the whole draft, as a complete web page wherever you choose: readable styling, light or dark to match the reader's system, and no other files needed. HTML written inside a draft is shown as text, never run.
