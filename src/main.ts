@@ -1,4 +1,3 @@
-import { writeHtml } from "@tauri-apps/plugin-clipboard-manager";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -9,7 +8,7 @@ import { createAutosave } from "./autosave";
 import { createChoicePrompt, type Choice, type ChoiceOptions } from "./choice";
 import { createEditor } from "./editor";
 import { detectEol, eolName } from "./lineEndings";
-import { markdownToHtml } from "./markdownHtml";
+import { htmlPage } from "./markdownHtml";
 import { createRenamePrompt } from "./rename";
 import { createShortcutsHelp } from "./shortcutsHelp";
 import { createSettingsDialog } from "./settingsDialog";
@@ -73,6 +72,8 @@ function autosaveOffReason(c: Current): string | null {
 }
 
 let current: Current = NEW_NOTE;
+/** False while the welcome screen is up (no draft directory yet): actions that need one do nothing. */
+let ready = false;
 let notes: api.NoteMeta[] = [];
 /** Path of settings.json, known once the user has opened it from the Settings menu. */
 let settingsPath: string | null = null;
@@ -117,6 +118,7 @@ function updateTitle() {
   shownReason = autosaveOffReason(current);
   const base = current.path ? current.name : "Untitled";
   updateStatus(base);
+  syncExportItem();
   const note = shownReason ? " (autosave off)" : "";
   const title = `${autosave.dirty ? "• " : ""}${base}${note} — ${APP_NAME}`;
   if (title === shownTitle) return;
@@ -371,27 +373,75 @@ async function openWithDialog() {
   if (typeof picked === "string") await openPath(picked);
 }
 
+/** Export as HTML applies to Markdown drafts only: not to .txt files or the settings file. */
+function canExport(c: Current): boolean {
+  return c.ext === "md" && !(c.path !== null && c.path === settingsPath);
+}
+
+/** What File > Export as HTML… was last set to in the menu, so it is only changed when needed. */
+let exportShown: boolean | null = null;
+
+/** Greys File > Export as HTML… out for files it does not apply to. Called with every title change. */
+function syncExportItem(force = false) {
+  if (!ready) return; // the welcome screen keeps every File item greyed out
+  const can = canExport(current);
+  if (can === exportShown && !force) return;
+  exportShown = can;
+  void api
+    .setMenuItemEnabled("export_html", can)
+    .catch((e) => toast(`Couldn't update the menu: ${errorMessage(e)}`));
+}
+
+/** The folder part of a path, whichever separator the system uses. */
+function folderOf(path: string): string {
+  return path.slice(0, Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")));
+}
+
+/** A file name without its folder and extension: "C:\a\Standup.html" gives "Standup". */
+function stemOf(path: string): string {
+  const name = path.slice(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1);
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? name.slice(0, dot) : name;
+}
+
 /**
- * Edit > Copy as HTML: puts the selection (or, with nothing selected, the whole draft) on the
- * clipboard as HTML, with the Markdown as the plain-text version, so pasting into an email or a
- * document keeps the formatting and pasting into a plain field gives the Markdown.
+ * File > Export as HTML…: saves the selection (or, with nothing selected, the whole draft) as a
+ * complete HTML page, wherever the user chooses in the save dialog. The draft itself is not
+ * changed and stays open; the page is a separate file the app never touches again.
  */
-async function copyAsHtml() {
-  if (current.ext !== "md" || (current.path !== null && current.path === settingsPath)) {
-    toast("Copy as HTML works on Markdown (.md) drafts");
+async function exportAsHtml() {
+  if (!canExport(current)) {
+    toast("Export as HTML works on Markdown (.md) drafts");
     return;
   }
   const selected = editor.getSelection();
   const source = (selected !== "" ? selected : editor.getDoc()).replace(/\r\n?/g, "\n");
   if (source.trim() === "") {
-    toast("Nothing to copy yet");
+    toast("Nothing to export yet");
     return;
   }
   try {
-    await writeHtml(markdownToHtml(source), source);
-    toast(selected !== "" ? "Copied the selection as HTML" : "Copied the draft as HTML");
+    // Suggest the draft's own name and folder; a new draft suggests the draft directory.
+    let defaultPath: string | undefined;
+    if (current.path !== null) {
+      const sep = current.path.includes("\\") ? "\\" : "/";
+      defaultPath = `${folderOf(current.path)}${sep}${stemOf(current.path)}.html`;
+    } else {
+      const dir = (await api.getConfig()).notes_dir;
+      if (dir) defaultPath = `${dir}${dir.includes("\\") ? "\\" : "/"}Untitled.html`;
+    }
+    const picked = await save({
+      title: selected !== "" ? "Export the selection as HTML" : "Export as HTML",
+      defaultPath,
+      filters: [{ name: "Web page", extensions: ["html", "htm"] }],
+    });
+    if (!picked) return; // cancelled: nothing happens
+    const path = /\.html?$/i.test(picked) ? picked : `${picked}.html`;
+    await api.exportHtml(path, htmlPage(stemOf(path), source));
+    const name = path.slice(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1);
+    toast(selected !== "" ? `Exported the selection to “${name}”` : `Exported “${name}”`);
   } catch (e) {
-    toast(`Couldn't copy: ${errorMessage(e)}`);
+    toast(`Couldn't export: ${errorMessage(e)}`);
   }
   editor.focus();
 }
@@ -573,7 +623,6 @@ function runWelcome(): Promise<void> {
 
 // ---------- boot ----------
 
-let ready = false;
 /** The action table kept in Rust (menu.rs): what the menu and the shortcuts are built from. */
 let actionTable: api.ActionInfo[] = [];
 
@@ -603,7 +652,7 @@ const handlers: Record<string, () => void> = {
   fullscreen: () => void toggleFullscreen(),
   undo: () => editor.undo(),
   redo: () => editor.redo(),
-  copy_html: () => void copyAsHtml(),
+  export_html: () => void exportAsHtml(),
 };
 
 /** F11 and View > Enter full screen. The menu text follows what the window really did. */
@@ -851,6 +900,8 @@ async function boot() {
   ready = true;
   // The menu items that need a notes folder start greyed out; switch them on now there is one.
   await api.setMenuEnabled(true).catch((e) => toast(`Couldn't enable the menu: ${errorMessage(e)}`));
+  // That switched Export as HTML on with the rest; grey it out again if it does not apply.
+  syncExportItem(true);
   // Restore the sidebar as the user left it. Nothing is written back: this is not a new choice.
   if (savedSidebar === false && sidebar.isVisible()) sidebar.toggle();
   syncSidebarTick();

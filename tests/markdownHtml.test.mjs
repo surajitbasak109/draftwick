@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { markdownToHtml } from "../src/markdownHtml.ts";
+import { htmlPage, markdownToHtml } from "../src/markdownHtml.ts";
 
 test("headings, emphasis, lists and links come out as plain HTML", () => {
   const html = markdownToHtml("# Title\n\nSome **bold** and *italic* text.\n\n- one\n- two\n\n[site](https://example.com)");
@@ -44,4 +44,25 @@ test("images keep only their description", () => {
 
 test("an empty draft gives an empty result", () => {
   assert.equal(markdownToHtml("").trim(), "");
+});
+
+test("an exported page is a complete document with its own styling and the draft inside", () => {
+  const page = htmlPage("Team standup", "# Done\n\n- one");
+  assert.match(page, /^<!doctype html>/);
+  assert.match(page, /<meta charset="utf-8">/);
+  assert.match(page, /<title>Team standup<\/title>/);
+  assert.match(page, /<style>[\s\S]*prefers-color-scheme: dark[\s\S]*<\/style>/);
+  assert.match(page, /<main>\s*<h1>Done<\/h1>\s*<ul>\s*<li>one<\/li>/);
+  assert.match(page, /<\/main>\s*<\/body>\s*<\/html>\s*$/);
+});
+
+test("an exported page needs no other files: no scripts, stylesheets, images or fonts", () => {
+  const page = htmlPage("x", "Text ![a picture](pic.png) and <script src=x.js></script>");
+  assert.ok(!/<script|<link|<img|@import|url\(|src=/i.test(page.replace(/&lt;script[^]*?&gt;/g, "")), page);
+});
+
+test("the page title is escaped, so a draft name cannot add markup", () => {
+  const page = htmlPage('</title><script>alert(1)</script> & "x"', "hi");
+  assert.match(page, /<title>&lt;\/title&gt;&lt;script&gt;alert\(1\)&lt;\/script&gt; &amp; &quot;x&quot;<\/title>/);
+  assert.equal(page.match(/<script/gi), null);
 });

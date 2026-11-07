@@ -72,6 +72,9 @@ pub const ACTIONS: &[Action] = &[
     Action::new("save", "Save", Some("CmdOrCtrl+S"), Some("File"), true),
     // Asks where to save a copy; the open draft then continues as that file.
     Action::new("save_as", "Save as…", Some("CmdOrCtrl+Shift+S"), Some("File"), true),
+    // Saves the selection (or the whole draft) as a complete HTML page, wherever the user picks.
+    // Markdown drafts only: the frontend greys it out for .txt files and the settings file.
+    Action::new("export_html", "Export as HTML…", None, Some("File"), true),
     // Closes the current note and shows a new blank one; it does not close the window.
     Action::new("close", "Close", Some("CmdOrCtrl+W"), Some("File"), true),
     // Quits through the window's normal close path, so unsaved work is still asked about. It
@@ -83,8 +86,6 @@ pub const ACTIONS: &[Action] = &[
     // text box and apply them to the editor.
     Action::new("undo", "Undo", None, Some("Edit"), true),
     Action::new("redo", "Redo", None, Some("Edit"), true),
-    // Copies the selection (or the whole draft) as HTML plus the Markdown as plain text.
-    Action::new("copy_html", "Copy as HTML", None, Some("Edit"), true),
     // ---- View ----
     // Shows a tick while the sidebar is visible; the frontend keeps the tick in step.
     Action::new("toggle_sidebar", "Show sidebar", Some("CmdOrCtrl+B"), Some("View"), true).ticked(),
@@ -225,6 +226,25 @@ pub fn set_menu_enabled(app: AppHandle, enabled: bool) -> AppResult<()> {
     Ok(())
 }
 
+/// Greys one plain menu item in or out, e.g. File > Export as HTML, which only applies to Markdown
+/// drafts. `set_menu_enabled(true)` switches it back on with the rest, so the frontend sets it again
+/// afterwards.
+#[tauri::command]
+pub fn set_menu_item_enabled(app: AppHandle, id: String, enabled: bool) -> AppResult<()> {
+    let Some(menu) = app.menu() else {
+        return Ok(());
+    };
+    for top in menu.items().map_err(tauri_error)? {
+        let MenuItemKind::Submenu(submenu) = top else {
+            continue;
+        };
+        if let Some(MenuItemKind::MenuItem(item)) = submenu.get(id.as_str()) {
+            item.set_enabled(enabled).map_err(tauri_error)?;
+        }
+    }
+    Ok(())
+}
+
 /// Changes the text of a plain menu item, e.g. "Enter full screen" to "Exit full screen".
 #[tauri::command]
 pub fn set_menu_text(app: AppHandle, id: String, text: String) -> AppResult<()> {
@@ -300,9 +320,19 @@ mod tests {
         // As specified by the user: File > Open, Save, Close. Help > About, Keyboard shortcuts.
         assert_eq!(
             menu_labels("File"),
-            ["New file", "Open", "Open/Set draft directory", "Save", "Save as…", "Close", "Quit"]
+            [
+                "New file",
+                "Open",
+                "Open/Set draft directory",
+                "Save",
+                "Save as…",
+                "Export as HTML…",
+                "Close",
+                "Quit"
+            ]
         );
-        assert_eq!(menu_labels("Edit"), ["Undo", "Redo", "Copy as HTML"]);
+        // Copy as HTML was replaced by File > Export as HTML… on 2026-11-07.
+        assert_eq!(menu_labels("Edit"), ["Undo", "Redo"]);
         assert_eq!(menu_labels("View"), ["Show sidebar", "Toggle wrap", "Enter full screen"]);
         assert_eq!(menu_labels("Settings"), ["Show settings", "Open settings file", "Reload settings"]);
         assert_eq!(menu_labels("Help"), ["About", "Keyboard shortcuts"]);
@@ -334,11 +364,11 @@ mod tests {
     #[test]
     fn items_in_a_menu_that_have_no_shortcut_are_still_reachable() {
         // The Help and Settings items are menu-only, the Edit items are click-only on purpose (see
-        // the Edit section of the table), and Toggle wrap has no shortcut yet; every other menu item
-        // must also have a shortcut.
+        // the Edit section of the table), and Toggle wrap and Export as HTML have no shortcut yet;
+        // every other menu item must also have a shortcut.
         for action in ACTIONS.iter().filter(|a| a.menu.is_some()) {
             let menu_only = matches!(action.menu, Some("Help") | Some("Settings") | Some("Edit"))
-                || action.id == "toggle_wrap";
+                || matches!(action.id, "toggle_wrap" | "export_html");
             if !menu_only {
                 assert!(action.accelerator.is_some(), "{} has no shortcut", action.id);
             }

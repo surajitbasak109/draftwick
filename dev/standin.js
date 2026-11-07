@@ -10,7 +10,7 @@
  * Handy in the browser console:
  *   __standin.emit("menu-action", "save_as")  pretend a menu item was clicked
  *   __standin.dialog = "/standin/Drafts/x.md" the path the next open/save dialog returns
- *   __standin.clipboard                       what Edit > Copy as HTML put there: { html, text }
+ *   __standin.exported                        what File > Export as HTML wrote: { path: html }
  *   __standin.files                           the files, as { path: { text, modified } }
  * Open the page with ?welcome to start with no draft directory (the welcome screen).
  */
@@ -44,7 +44,7 @@
     menu: {},
     fullscreen: false,
     dialog: null,
-    clipboard: null,
+    exported: {},
   };
 
   const fail = (kind, message) => Promise.reject({ kind, message });
@@ -70,6 +70,7 @@
     set_menu_enabled: ({ enabled }) => { state.menu.enabled = enabled; },
     set_menu_checked: ({ id, checked }) => { state.menu[id] = checked; },
     set_menu_text: ({ id, text }) => { state.menu[id] = text; },
+    set_menu_item_enabled: ({ id, enabled }) => { state.menu[`${id}:enabled`] = enabled; },
     get_settings: () => ({ settings: state.settings, problems: [], valid: true }),
     check_settings: () => [],
     settings_modified: () => files[`${CONFIG_DIR}/settings.json`]?.modified ?? null,
@@ -113,9 +114,10 @@
       return meta(target);
     },
     trash_note: ({ path }) => { delete files[path]; },
+    export_html: ({ path, html }) =>
+      /\.html?$/i.test(path) ? void (state.exported[path] = html) : fail("error", "An export must be saved as a .html file"),
 
     // ---- plugins ----
-    "plugin:clipboard-manager|write_html": ({ html, altText }) => { state.clipboard = { html, text: altText }; },
     "plugin:dialog|open": () => { const d = state.dialog; state.dialog = null; return d; },
     "plugin:dialog|save": () => { const d = state.dialog; state.dialog = null; return d; },
     "plugin:event|listen": ({ event, handler }) => {

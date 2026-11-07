@@ -31,6 +31,7 @@ A small cross-platform desktop editor for quick drafts (meeting notes, pasted ch
 - `notes.rs`: draft files (list, read, write, create, rename). Writes are atomic. New drafts are named `YYYY-MM-DD HH-mm.md`, with ` (2)` added on a clash. `write_note` takes `create_if_missing`; a missing file gives `AppError::Missing` (`kind: "missing"`).
 - `config.rs`: `config.json`, the app's own state (`notes_dir`, `sidebar_visible`). Change it with `update()`, which keeps the other fields.
 - `settings.rs`: `settings.json`, edited by the user and never rewritten by the app. `analyze()` is the one checker behind both the live underlines (`check_settings`) and applying settings (`get_settings`). Adding a setting means a field in `Settings`, a match arm in `analyze`, an entry in `src/settingsInfo.ts` (what the Settings dialog says about it; a test fails if it is missing), a commented-out entry with a short description in `settings.example.jsonc` (project root; it is the template written by Settings > Open settings file, built in with `include_str!`, and a test checks it parses cleanly), and the frontend code that applies it. The app never edits a user's existing `settings.json` to add new entries.
+- `export.rs`: File > Export as HTML…; writes the page the frontend builds (`htmlPage` in `src/markdownHtml.ts`) to a `.html`/`.htm` path only.
 - `error.rs`: `AppError` serialises as `{ kind, message }`. `lib.rs` registers the plugins, the menu and every command.
 
 **Frontend (`src`)**
@@ -43,7 +44,7 @@ A small cross-platform desktop editor for quick drafts (meeting notes, pasted ch
 - Saves say whether the user asked for them (`flush(explicit)`). Saves the app starts itself re-check at run time that autosave is still allowed.
 - Each shortcut has one owner. Actions with a menu item use the native accelerator, with the frontend fallback `keyForMenuAction` so it fires exactly once either way. The rest are bound by the frontend.
 - The one thing the app does on its own is re-read `settings.json` when the window regains focus, and only if the file changed (the user approved this on 2026-10-27). It is read-only and says something only when it applied a change or found a mistake. Do not add other automatic actions without asking.
-- `settings.json` is the one non-draft file the app reads or writes, matched by its exact path in `notes.rs`. No other `.json` may be opened.
+- `settings.json` is the one non-draft file the app reads or writes, matched by its exact path in `notes.rs`. No other `.json` may be opened. The one other file the app writes is an exported page (File > Export as HTML…, `export.rs`): only where the user picks in the save dialog, and only to a path ending in `.html` or `.htm`, so it can never overwrite a draft or the settings file.
 - Window and dialog API calls need a permission in `src-tauri/capabilities/default.json`.
 
 ## Working notes and pitfalls

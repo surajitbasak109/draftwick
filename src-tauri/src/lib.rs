@@ -1,5 +1,6 @@
 mod config;
 mod error;
+mod export;
 mod menu;
 mod notes;
 mod settings;
@@ -8,7 +9,6 @@ mod settings;
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_clipboard_manager::init())
         .menu(menu::build)
         .on_menu_event(menu::on_event)
         .invoke_handler(tauri::generate_handler![
@@ -17,6 +17,8 @@ pub fn run() {
             menu::set_menu_enabled,
             menu::set_menu_checked,
             menu::set_menu_text,
+            menu::set_menu_item_enabled,
+            export::export_html,
             settings::get_settings,
             settings::check_settings,
             settings::prepare_settings_file,

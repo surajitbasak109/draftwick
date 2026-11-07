@@ -109,11 +109,16 @@ export interface AboutInfo {
 export const getAbout = () => call<AboutInfo>("get_about");
 /** Greys the menu items that need a notes folder in or out. */
 export const setMenuEnabled = (enabled: boolean) => call<void>("set_menu_enabled", { enabled });
-/** Sets the tick on a check item in the menu, e.g. "toggle_sidebar". */
+/** Greys one menu item in or out, e.g. "export_html", which only applies to Markdown drafts. */
+export const setMenuItemEnabled = (id: string, enabled: boolean) =>
+  call<void>("set_menu_item_enabled", { id, enabled });
 /** Changes the text of a menu item (the full screen item flips between Enter and Exit). */
 export const setMenuText = (id: string, text: string) => call<void>("set_menu_text", { id, text });
 /** When settings.json was last changed (ms since 1970), or null if there is no file. Read-only. */
 export const settingsModified = () => call<number | null>("settings_modified");
+/** Writes an exported page; Rust only accepts a path ending in .html or .htm. */
+export const exportHtml = (path: string, html: string) => call<void>("export_html", { path, html });
+/** Sets the tick on a check item in the menu, e.g. "toggle_sidebar". */
 export const setMenuChecked = (id: string, checked: boolean) =>
   call<void>("set_menu_checked", { id, checked });
 export const getConfig = () => call<Config>("get_config");
