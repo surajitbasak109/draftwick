@@ -71,6 +71,8 @@ export interface EditorHandle {
   getSelection(): string;
   /** True when the document has no text at all. */
   isEmpty(): boolean;
+  /** The 1-based line the main cursor is on. */
+  cursorLine(): number;
   focus(): void;
   /** Undo and redo the last edit (the Edit menu); the editor keeps focus. */
   undo(): void;
@@ -248,6 +250,7 @@ export function createEditor(parent: HTMLElement, handlers: Handlers): EditorHan
         .map((r) => view.state.sliceDoc(r.from, r.to))
         .join("\n"),
     isEmpty: () => view.state.doc.length === 0,
+    cursorLine: () => view.state.doc.lineAt(view.state.selection.main.head).number,
     focus: () => view.focus(),
     undo() {
       undo(view);

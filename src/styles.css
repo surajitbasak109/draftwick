@@ -152,6 +152,44 @@ body {
   overflow: hidden;
 }
 
+/*
+ * View > Preview lies over the editor in the same grid cell (the last column, whether or not the
+ * sidebar is showing), so the editor keeps its scroll position underneath. The content styling is
+ * shared with exported pages (contentStyle in markdownHtml.ts, added by main.ts); its colours come
+ * from the app's theme here.
+ */
+#editor,
+#preview {
+  grid-row: 1;
+  grid-column: -2 / -1;
+}
+
+#preview {
+  --text: var(--fg);
+  --line: var(--border);
+  --link: var(--accent);
+  --code: var(--bg-side);
+  /* Positioned, so a block's offsetTop is measured from the preview's top (opening at the cursor). */
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.6 var(--ui);
+}
+
+#preview:focus {
+  outline: none;
+}
+
+#preview-body {
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+}
+
 #sidebar {
   min-height: 0;
 }
@@ -195,6 +233,11 @@ body {
 
 #status-selection[hidden] {
   display: none;
+}
+
+/* Shown while View > Preview is on, so it is clear how to get back to the editor. */
+#status-preview {
+  color: var(--accent);
 }
 
 #status-selection {

@@ -28,6 +28,7 @@ Built with [Tauri 2](https://tauri.app/) (Rust), vanilla TypeScript and [CodeMir
 - **Autosave.** Saved a few seconds after you stop typing (5 seconds by default), and when you switch drafts or close the window.
 - **Draft list and quick switcher.** A sidebar of your drafts, newest first, and `Ctrl+P` to jump to one by typing part of its name.
 - **Markdown highlighting**, a status bar (draft name, line and column, characters selected, saved or unsaved), find and replace, multiple cursors, and list continuation on Enter.
+- **Preview.** View > Preview (`Ctrl+Shift+P`) shows a Markdown draft as formatted text in place of the editor, opened where your cursor is; `Esc` or the shortcut goes back. Web and mail links open in your browser or mail app.
 - **Export as HTML.** File > Export as HTML… saves your selection, or the whole draft, as a complete web page wherever you choose: readable styling, light or dark to match the reader's system, and no other files needed. HTML written inside a draft is shown as text, never run.
 - **Move to trash, rename and Save as** from the draft list (right-click) or the File menu. Deleting uses the system trash, so it can be undone.
 - **Settings in a plain file** with live checking: mistakes are underlined as you type. Theme (system, dark or light), font, font size, wrap width, line numbers and tab behaviour. Changes apply when you save, or when you switch back to the window.

@@ -11,6 +11,7 @@
  *   __standin.emit("menu-action", "save_as")  pretend a menu item was clicked
  *   __standin.dialog = "/standin/Drafts/x.md" the path the next open/save dialog returns
  *   __standin.exported                        what File > Export as HTML wrote: { path: html }
+ *   __standin.opened                          links the preview handed to the browser or mail app
  *   __standin.files                           the files, as { path: { text, modified } }
  * Open the page with ?welcome to start with no draft directory (the welcome screen).
  */
@@ -45,6 +46,7 @@
     fullscreen: false,
     dialog: null,
     exported: {},
+    opened: [],
   };
 
   const fail = (kind, message) => Promise.reject({ kind, message });
@@ -118,6 +120,7 @@
       /\.html?$/i.test(path) ? void (state.exported[path] = html) : fail("error", "An export must be saved as a .html file"),
 
     // ---- plugins ----
+    "plugin:opener|open_url": ({ url }) => { state.opened.push(url); },
     "plugin:dialog|open": () => { const d = state.dialog; state.dialog = null; return d; },
     "plugin:dialog|save": () => { const d = state.dialog; state.dialog = null; return d; },
     "plugin:event|listen": ({ event, handler }) => {

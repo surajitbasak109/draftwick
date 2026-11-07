@@ -21,8 +21,10 @@
     <div id="app" hidden>
       <aside id="sidebar" aria-label="Drafts"></aside>
       <main id="editor"></main>
+      <article id="preview" hidden tabindex="-1" aria-label="Preview"><div id="preview-body"></div></article>
       <footer id="statusbar" aria-label="Status">
         <span id="status-name"></span>
+        <span id="status-preview" hidden>Preview · Esc to edit</span>
         <span id="status-selection" hidden></span>
         <span id="status-position">Ln 1, Col 1</span>
         <span id="status-state"></span>

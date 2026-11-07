@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { htmlPage, markdownToHtml } from "../src/markdownHtml.ts";
+import { contentStyle, htmlPage, markdownToHtml, previewHtml } from "../src/markdownHtml.ts";
 
 test("headings, emphasis, lists and links come out as plain HTML", () => {
   const html = markdownToHtml("# Title\n\nSome **bold** and *italic* text.\n\n- one\n- two\n\n[site](https://example.com)");
-  assert.match(html, /<h1>Title<\/h1>/);
+  assert.match(html, /<h1 id="title">Title<\/h1>/);
   assert.match(html, /<strong>bold<\/strong>/);
   assert.match(html, /<em>italic<\/em>/);
   assert.match(html, /<ul>\s*<li>one<\/li>\s*<li>two<\/li>\s*<\/ul>/);
@@ -52,7 +52,7 @@ test("an exported page is a complete document with its own styling and the draft
   assert.match(page, /<meta charset="utf-8">/);
   assert.match(page, /<title>Team standup<\/title>/);
   assert.match(page, /<style>[\s\S]*prefers-color-scheme: dark[\s\S]*<\/style>/);
-  assert.match(page, /<main>\s*<h1>Done<\/h1>\s*<ul>\s*<li>one<\/li>/);
+  assert.match(page, /<main>\s*<h1 id="done">Done<\/h1>\s*<ul>\s*<li>one<\/li>/);
   assert.match(page, /<\/main>\s*<\/body>\s*<\/html>\s*$/);
 });
 
@@ -65,4 +65,28 @@ test("the page title is escaped, so a draft name cannot add markup", () => {
   const page = htmlPage('</title><script>alert(1)</script> & "x"', "hi");
   assert.match(page, /<title>&lt;\/title&gt;&lt;script&gt;alert\(1\)&lt;\/script&gt; &amp; &quot;x&quot;<\/title>/);
   assert.equal(page.match(/<script/gi), null);
+});
+
+test("headings get ids, so in-page links work; repeats get -1, -2", () => {
+  const html = markdownToHtml("# Next steps!\n\n## Done\n\n## Done\n\n### Café **notes**\n\n[go](#next-steps)");
+  assert.match(html, /<h1 id="next-steps">Next steps!<\/h1>/);
+  assert.match(html, /<h2 id="done">Done<\/h2>\s*<h2 id="done-1">Done<\/h2>/);
+  assert.match(html, /<h3 id="café-notes">Café <strong>notes<\/strong><\/h3>/);
+  assert.match(html, /<a href="#next-steps">go<\/a>/);
+  // Ids start again for each document.
+  assert.match(markdownToHtml("## Done"), /id="done"/);
+});
+
+test("the preview is the same HTML, with each block marked with the line it starts on", () => {
+  const md = "# Title\n\nFirst paragraph\nstill first.\n\n- one\n- two\n\n```\ncode\n```\n\n[ref link][r]\n\n[r]: https://example.com\n";
+  const preview = previewHtml(md);
+  assert.equal(preview.replace(/ data-line="\d+"/g, ""), markdownToHtml(md));
+  const lines = [...preview.matchAll(/<(\w+) data-line="(\d+)"/g)].map((m) => `${m[1]}:${m[2]}`);
+  assert.deepEqual(lines, ["h1:1", "p:3", "ul:6", "pre:9", "p:13"]);
+  assert.match(preview, /<a href="https:\/\/example.com">ref link<\/a>/);
+});
+
+test("the preview and the exported page share their content styling", () => {
+  assert.ok(htmlPage("x", "y").includes(contentStyle("main")));
+  assert.match(contentStyle("#preview-body"), /#preview-body h1, #preview-body h2 \{/);
 });

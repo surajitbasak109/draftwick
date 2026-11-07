@@ -1,4 +1,5 @@
 import { open, save } from "@tauri-apps/plugin-dialog";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { toCombo } from "./accelerators";
@@ -8,7 +9,7 @@ import { createAutosave } from "./autosave";
 import { createChoicePrompt, type Choice, type ChoiceOptions } from "./choice";
 import { createEditor } from "./editor";
 import { detectEol, eolName } from "./lineEndings";
-import { htmlPage } from "./markdownHtml";
+import { contentStyle, htmlPage, previewHtml } from "./markdownHtml";
 import { createRenamePrompt } from "./rename";
 import { createShortcutsHelp } from "./shortcutsHelp";
 import { createSettingsDialog } from "./settingsDialog";
@@ -118,7 +119,7 @@ function updateTitle() {
   shownReason = autosaveOffReason(current);
   const base = current.path ? current.name : "Untitled";
   updateStatus(base);
-  syncExportItem();
+  syncMarkdownItems();
   const note = shownReason ? " (autosave off)" : "";
   const title = `${autosave.dirty ? "• " : ""}${base}${note} — ${APP_NAME}`;
   if (title === shownTitle) return;
@@ -328,6 +329,7 @@ async function settleCurrent(): Promise<boolean> {
 
 /** Replaces whatever is open with a new, empty note. Callers settle the old document first. */
 function resetToBlank() {
+  closePreview(false); // the preview belongs to the draft that was open
   current = NEW_NOTE;
   editor.setDoc("", "md", "\n");
   autosave.markClean();
@@ -346,6 +348,7 @@ async function openPath(path: string) {
     if (!(await settleCurrent())) return;
     const [text, managed] = await Promise.all([api.readNote(path), api.isInNotesDir(path)]);
     const { eol, mixed } = detectEol(text);
+    closePreview(false); // the preview belongs to the draft that was open
     current = describe(path, managed, mixed, text !== "");
     editor.setDoc(text, current.ext, eol);
     autosave.markClean();
@@ -373,24 +376,120 @@ async function openWithDialog() {
   if (typeof picked === "string") await openPath(picked);
 }
 
-/** Export as HTML applies to Markdown drafts only: not to .txt files or the settings file. */
+/**
+ * Export as HTML and Preview apply to Markdown drafts only: not to .txt files or the settings
+ * file.
+ */
 function canExport(c: Current): boolean {
   return c.ext === "md" && !(c.path !== null && c.path === settingsPath);
 }
 
-/** What File > Export as HTML… was last set to in the menu, so it is only changed when needed. */
-let exportShown: boolean | null = null;
+/** Whether the Markdown-only menu items were last enabled, so the menu is only changed when needed. */
+let markdownItemsShown: boolean | null = null;
 
-/** Greys File > Export as HTML… out for files it does not apply to. Called with every title change. */
-function syncExportItem(force = false) {
+/**
+ * Greys File > Export as HTML… and View > Preview out for files they do not apply to, and closes
+ * the preview if the open file stopped being Markdown (Save as a .txt). Called with every title
+ * change.
+ */
+function syncMarkdownItems(force = false) {
   if (!ready) return; // the welcome screen keeps every File item greyed out
   const can = canExport(current);
-  if (can === exportShown && !force) return;
-  exportShown = can;
+  if (!can && previewOpen) closePreview(false);
+  if (can === markdownItemsShown && !force) return;
+  markdownItemsShown = can;
+  for (const id of ["export_html", "toggle_preview"]) {
+    void api
+      .setMenuItemEnabled(id, can)
+      .catch((e) => toast(`Couldn't update the menu: ${errorMessage(e)}`));
+  }
+}
+
+// ---------- View > Preview ----------
+
+const previewEl = document.querySelector<HTMLElement>("#preview")!;
+const previewBody = document.querySelector<HTMLElement>("#preview-body")!;
+/** True while the preview is showing in place of the editor. */
+let previewOpen = false;
+
+// The same content styling as an exported page, with the app's theme colours (styles.css).
+const previewStyle = document.createElement("style");
+previewStyle.textContent = contentStyle("#preview-body");
+document.head.append(previewStyle);
+
+/**
+ * View > Preview (Ctrl+Shift+P): shows the draft as formatted text in place of the editor, opened
+ * at the part the cursor is in. It is read-only: typing does nothing, and the shortcut, the menu
+ * item or Esc go back to the editor exactly where it was.
+ */
+function togglePreview() {
+  if (previewOpen) {
+    closePreview(true);
+    return;
+  }
+  if (!canExport(current)) {
+    toast("Preview works on Markdown (.md) drafts");
+    return;
+  }
+  previewBody.innerHTML = previewHtml(editor.getDoc().replace(/\r\n?/g, "\n"));
+  previewEl.hidden = false;
+  previewOpen = true;
+  syncPreviewTick();
+  // Open at the block the cursor is in: the last one starting on or before the cursor's line.
+  // In the first block, stay at the very top.
+  const line = editor.cursorLine();
+  const blocks = [...previewBody.querySelectorAll<HTMLElement>("[data-line]")];
+  let target: HTMLElement | null = null;
+  for (const el of blocks) {
+    if (Number(el.dataset.line) > line) break;
+    target = el;
+  }
+  previewEl.scrollTop = target && target !== blocks[0] ? Math.max(0, target.offsetTop - 16) : 0;
+  // Focus the preview so the arrow and page keys scroll it.
+  previewEl.focus({ preventScroll: true });
+}
+
+/** Back to the editor, which was left untouched underneath, so its scroll and cursor are as they were. */
+function closePreview(focusEditor: boolean) {
+  if (!previewOpen) return;
+  previewOpen = false;
+  previewEl.hidden = true;
+  previewBody.replaceChildren();
+  syncPreviewTick();
+  if (focusEditor) editor.focus();
+}
+
+const statusPreview = document.querySelector<HTMLElement>("#status-preview")!;
+
+/** The View > Preview tick, and the "Preview · Esc to edit" note in the status bar. */
+function syncPreviewTick() {
+  statusPreview.hidden = !previewOpen;
   void api
-    .setMenuItemEnabled("export_html", can)
+    .setMenuChecked("toggle_preview", previewOpen)
     .catch((e) => toast(`Couldn't update the menu: ${errorMessage(e)}`));
 }
+
+previewEl.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    e.preventDefault();
+    closePreview(true);
+  }
+});
+
+// Links never load inside the Draftwick window. Web and mail links open in the system's browser
+// or mail app; a link to a heading scrolls the preview to it. The converter keeps no other kind.
+previewEl.addEventListener("click", (e) => {
+  const link = (e.target as Element).closest?.("a");
+  if (!link) return;
+  e.preventDefault();
+  const href = link.getAttribute("href") ?? "";
+  if (href.startsWith("#")) {
+    const id = decodeURIComponent(href.slice(1));
+    previewBody.querySelector<HTMLElement>(`[id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "start" });
+  } else if (/^(https?:|mailto:)/i.test(href)) {
+    openUrl(href).catch((err) => toast(`Couldn't open the link: ${errorMessage(err)}`));
+  }
+});
 
 /** The folder part of a path, whichever separator the system uses. */
 function folderOf(path: string): string {
@@ -650,8 +749,16 @@ const handlers: Record<string, () => void> = {
   reload_settings: () => void applySettings(true),
   toggle_wrap: () => toggleWrap(),
   fullscreen: () => void toggleFullscreen(),
-  undo: () => editor.undo(),
-  redo: () => editor.redo(),
+  // Undo and Redo change the text, so they go back to the editor first to show what changed.
+  undo: () => {
+    closePreview(false);
+    editor.undo();
+  },
+  redo: () => {
+    closePreview(false);
+    editor.redo();
+  },
+  toggle_preview: () => togglePreview(),
   export_html: () => void exportAsHtml(),
 };
 
@@ -900,8 +1007,8 @@ async function boot() {
   ready = true;
   // The menu items that need a notes folder start greyed out; switch them on now there is one.
   await api.setMenuEnabled(true).catch((e) => toast(`Couldn't enable the menu: ${errorMessage(e)}`));
-  // That switched Export as HTML on with the rest; grey it out again if it does not apply.
-  syncExportItem(true);
+  // That switched Export as HTML and Preview on with the rest; grey them out if they do not apply.
+  syncMarkdownItems(true);
   // Restore the sidebar as the user left it. Nothing is written back: this is not a new choice.
   if (savedSidebar === false && sidebar.isVisible()) sidebar.toggle();
   syncSidebarTick();

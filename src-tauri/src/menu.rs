@@ -53,6 +53,12 @@ impl Action {
         self.check = Some(true);
         self
     }
+
+    /// Turns this into a check item that starts without a tick.
+    const fn unticked(mut self) -> Self {
+        self.check = Some(false);
+        self
+    }
 }
 
 /// Top-level menus, in display order.
@@ -91,6 +97,10 @@ pub const ACTIONS: &[Action] = &[
     Action::new("toggle_sidebar", "Show sidebar", Some("CmdOrCtrl+B"), Some("View"), true).ticked(),
     // Turns wrapping of long lines off and on; ticked while wrapping is on. No shortcut yet.
     Action::new("toggle_wrap", "Toggle wrap", None, Some("View"), true).ticked(),
+    // Shows the draft as formatted text in place of the editor, ticked while it is showing.
+    // Markdown drafts only: the frontend greys it out for .txt files and the settings file.
+    Action::new("toggle_preview", "Preview", Some("CmdOrCtrl+Shift+P"), Some("View"), true)
+        .unticked(),
     // Its label flips between "Enter full screen" and "Exit full screen" (`set_menu_text`). F11 is
     // the only shortcut without Ctrl.
     Action::new("fullscreen", "Enter full screen", Some("F11"), Some("View"), true),
@@ -226,9 +236,9 @@ pub fn set_menu_enabled(app: AppHandle, enabled: bool) -> AppResult<()> {
     Ok(())
 }
 
-/// Greys one plain menu item in or out, e.g. File > Export as HTML, which only applies to Markdown
-/// drafts. `set_menu_enabled(true)` switches it back on with the rest, so the frontend sets it again
-/// afterwards.
+/// Greys one menu item in or out, e.g. File > Export as HTML and View > Preview, which only apply
+/// to Markdown drafts. `set_menu_enabled(true)` switches it back on with the rest, so the frontend
+/// sets it again afterwards.
 #[tauri::command]
 pub fn set_menu_item_enabled(app: AppHandle, id: String, enabled: bool) -> AppResult<()> {
     let Some(menu) = app.menu() else {
@@ -238,8 +248,10 @@ pub fn set_menu_item_enabled(app: AppHandle, id: String, enabled: bool) -> AppRe
         let MenuItemKind::Submenu(submenu) = top else {
             continue;
         };
-        if let Some(MenuItemKind::MenuItem(item)) = submenu.get(id.as_str()) {
-            item.set_enabled(enabled).map_err(tauri_error)?;
+        match submenu.get(id.as_str()) {
+            Some(MenuItemKind::MenuItem(item)) => item.set_enabled(enabled).map_err(tauri_error)?,
+            Some(MenuItemKind::Check(item)) => item.set_enabled(enabled).map_err(tauri_error)?,
+            _ => {}
         }
     }
     Ok(())
@@ -333,7 +345,10 @@ mod tests {
         );
         // Copy as HTML was replaced by File > Export as HTML… on 2026-11-07.
         assert_eq!(menu_labels("Edit"), ["Undo", "Redo"]);
-        assert_eq!(menu_labels("View"), ["Show sidebar", "Toggle wrap", "Enter full screen"]);
+        assert_eq!(
+            menu_labels("View"),
+            ["Show sidebar", "Toggle wrap", "Preview", "Enter full screen"]
+        );
         assert_eq!(menu_labels("Settings"), ["Show settings", "Open settings file", "Reload settings"]);
         assert_eq!(menu_labels("Help"), ["About", "Keyboard shortcuts"]);
     }
@@ -385,9 +400,14 @@ mod tests {
     }
 
     #[test]
-    fn only_the_sidebar_and_wrap_items_are_check_items() {
+    fn only_the_sidebar_wrap_and_preview_items_are_check_items() {
+        // Sidebar and wrap start ticked; the preview always starts off (the editor shows first).
         for action in ACTIONS {
-            let expected = matches!(action.id, "toggle_sidebar" | "toggle_wrap").then_some(true);
+            let expected = match action.id {
+                "toggle_sidebar" | "toggle_wrap" => Some(true),
+                "toggle_preview" => Some(false),
+                _ => None,
+            };
             assert_eq!(action.check, expected, "{}", action.id);
         }
     }

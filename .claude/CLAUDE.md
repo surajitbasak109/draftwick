@@ -45,6 +45,7 @@ A small cross-platform desktop editor for quick drafts (meeting notes, pasted ch
 - Each shortcut has one owner. Actions with a menu item use the native accelerator, with the frontend fallback `keyForMenuAction` so it fires exactly once either way. The rest are bound by the frontend.
 - The one thing the app does on its own is re-read `settings.json` when the window regains focus, and only if the file changed (the user approved this on 2026-10-27). It is read-only and says something only when it applied a change or found a mistake. Do not add other automatic actions without asking.
 - `settings.json` is the one non-draft file the app reads or writes, matched by its exact path in `notes.rs`. No other `.json` may be opened. The one other file the app writes is an exported page (File > Export as HTML…, `export.rs`): only where the user picks in the save dialog, and only to a path ending in `.html` or `.htm`, so it can never overwrite a draft or the settings file.
+- Nothing ever loads inside the window: View > Preview hands web and mail links to the system (`opener`, scoped to `http`, `https`, `mailto`, `tel`) and handles `#heading` links itself.
 - Window and dialog API calls need a permission in `src-tauri/capabilities/default.json`.
 
 ## Working notes and pitfalls
