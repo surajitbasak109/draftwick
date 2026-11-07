@@ -20,7 +20,7 @@ Draftwick is built for one job: keeping a pile of short Markdown and text drafts
 
 Built with [Tauri 2](https://tauri.app/) (Rust), vanilla TypeScript and [CodeMirror 6](https://codemirror.net/).
 
-> **Status:** early (version 0.1.0). Developed and tested on Ubuntu Linux. Windows and macOS should build, but have not been tried.
+> **Status:** early (version 0.2.0). Developed and tested on Ubuntu Linux and Windows 11. macOS should build, but has not been tried.
 
 ## Features
 
@@ -38,12 +38,12 @@ Built with [Tauri 2](https://tauri.app/) (Rust), vanilla TypeScript and [CodeMir
 
 ## Install
 
-Draftwick is packaged as a `.deb` and an AppImage. Download one from the [Releases page](https://github.com/surajitbasak109/draftwick/releases), or [build the packages yourself](#build-from-source).
+Draftwick is packaged as a `.deb` and an AppImage for Linux, and a setup program for Windows. Download one from the [Releases page](https://github.com/surajitbasak109/draftwick/releases), or [build the packages yourself](#build-from-source).
 
 ### Debian and Ubuntu (`.deb`)
 
 ```bash
-sudo apt install ./Draftwick_0.1.0_amd64.deb
+sudo apt install ./Draftwick_0.2.0_amd64.deb
 ```
 
 Draftwick then appears in your application launcher. To remove it: `sudo apt remove draftwick`.
@@ -51,11 +51,15 @@ Draftwick then appears in your application launcher. To remove it: `sudo apt rem
 ### AppImage (any recent Linux)
 
 ```bash
-chmod +x Draftwick_0.1.0_amd64.AppImage
-./Draftwick_0.1.0_amd64.AppImage
+chmod +x Draftwick_0.2.0_amd64.AppImage
+./Draftwick_0.2.0_amd64.AppImage
 ```
 
 If it complains about FUSE, install your distribution's `libfuse2` package.
+
+### Windows 10 and 11
+
+Run `Draftwick_0.2.0_x64-setup.exe`. It installs for your user only, so it does not need administrator rights. The installer is not signed yet, so Windows SmartScreen may say "Windows protected your PC": choose **More info**, then **Run anyway**. To remove it: Settings > Apps > Installed apps > Draftwick > Uninstall.
 
 ## First run
 
