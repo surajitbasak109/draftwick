@@ -16,6 +16,7 @@ export interface EditorKey {
 export const EDITOR_KEYS: EditorKey[] = [
   { label: "Find", keys: "Ctrl+F", binding: "Mod-f", from: "search" },
   { label: "Replace", keys: "Ctrl+H", binding: "Mod-h", from: "editor.ts" },
+  { label: "Next / previous match", keys: "F3 / Shift+F3", binding: "F3", from: "search" },
   { label: "Select next occurrence", keys: "Ctrl+D", binding: "Mod-d", from: "search" },
   { label: "Undo", keys: "Ctrl+Z", binding: "Mod-z", from: "history" },
   { label: "Redo", keys: "Ctrl+Shift+Z", binding: "Mod-Shift-z", from: "history" },

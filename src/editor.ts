@@ -1,7 +1,7 @@
 import { Compartment, EditorSelection, EditorState, countColumn, type Extension } from "@codemirror/state";
 import { EditorView, drawSelection, keymap, lineNumbers } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap, indentLess, indentMore, redo, undo } from "@codemirror/commands";
-import { openSearchPanel, search, searchKeymap } from "@codemirror/search";
+import { search, searchKeymap } from "@codemirror/search";
 import { HighlightStyle, indentUnit, syntaxHighlighting } from "@codemirror/language";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { tags as t } from "@lezer/highlight";
@@ -10,6 +10,7 @@ import type { SettingsDiagnostic } from "./api";
 import { CODE_COLOURS } from "./codeColours";
 import { codeLanguageFor } from "./codeLanguages";
 import { closingFences, fenceOnEnter } from "./fences";
+import { createFindPanel, openReplacePanel } from "./findPanel";
 import { jsonc } from "./jsonc";
 import type { Eol } from "./lineEndings";
 
@@ -185,11 +186,17 @@ function extensionsFor(
     optionsSlot.of(optionsExtensions(options)),
     history(),
     drawSelection(),
-    search({ top: true }),
+    // Our own find and replace panel (findPanel.ts). It floats over the top of the text, so a
+    // match is kept clear of it when scrolled into view.
+    search({
+      top: true,
+      createPanel: createFindPanel,
+      scrollToMatch: (range) => EditorView.scrollIntoView(range, { y: "nearest", yMargin: 96 }),
+    }),
     EditorState.allowMultipleSelections.of(true),
     EditorView.clickAddsSelectionRange.of((e) => e.ctrlKey || e.metaKey),
     keymap.of([
-      { key: "Mod-h", run: openSearchPanel, preventDefault: true },
+      { key: "Mod-h", run: openReplacePanel, preventDefault: true },
       ...searchKeymap,
       ...historyKeymap,
       ...defaultKeymap,
