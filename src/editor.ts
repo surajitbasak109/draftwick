@@ -8,7 +8,7 @@ import { tags as t } from "@lezer/highlight";
 import { linter, lintGutter } from "@codemirror/lint";
 import type { SettingsDiagnostic } from "./api";
 import { codeLanguageFor } from "./codeLanguages";
-import { closingFences } from "./fences";
+import { closingFences, fenceOnEnter } from "./fences";
 import { jsonc } from "./jsonc";
 import type { Eol } from "./lineEndings";
 
@@ -211,6 +211,7 @@ function extensionsFor(
           markdown({ base: markdownLanguage, codeLanguages: codeLanguageFor }),
           syntaxHighlighting(highlight),
           closingFences,
+          fenceOnEnter,
         ]
       : [],
     // The settings file is the only .json the app opens (see settings.rs).

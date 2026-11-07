@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { EditorState } from "@codemirror/state";
 import { ensureSyntaxTree } from "@codemirror/language";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
-import { closingFenceIndent } from "../src/fences.ts";
+import { closingFenceIndent, completeFence } from "../src/fences.ts";
 
 /** A Markdown document with the cursor at "|": what indentation typing `char` there would give. */
 function indentFor(doc, char = "`") {
@@ -44,4 +44,51 @@ test("only a fence that really closes the block is moved", () => {
   assert.equal(indentFor("    ``|"), null);
   // Any other key.
   assert.equal(indentFor("```js\n    ``|", "x"), null);
+});
+
+/** Presses Enter at "|" and returns the document with the cursor as "|", or null for a plain Enter. */
+function enterAt(doc) {
+  const pos = doc.indexOf("|");
+  let state = EditorState.create({
+    doc: doc.replace("|", ""),
+    selection: { anchor: pos },
+    extensions: markdown({ base: markdownLanguage }),
+  });
+  ensureSyntaxTree(state, state.doc.length, 5000);
+  const spec = completeFence(state);
+  if (!spec) return null;
+  state = state.update(spec).state;
+  const head = state.selection.main.head;
+  const text = state.doc.toString();
+  return text.slice(0, head) + "|" + text.slice(head);
+}
+
+test("Enter after a new opening fence adds the closing fence, cursor in between", () => {
+  assert.equal(enterAt("```|"), "```\n|\n```");
+  assert.equal(enterAt("```python|"), "```python\n|\n```");
+  assert.equal(enterAt("Notes\n\n```js|\n\nMore text"), "Notes\n\n```js\n|\n```\n\nMore text");
+  assert.equal(enterAt("~~~sh|"), "~~~sh\n|\n~~~");
+  assert.equal(enterAt("````md|"), "````md\n|\n````");
+  assert.equal(enterAt("  ```ts|"), "  ```ts\n  |\n  ```");
+});
+
+test("a new fence above an existing block still gets its own closing fence", () => {
+  // The existing block's opening fence has a language, so it cannot close the new one.
+  assert.equal(enterAt("```py|\n\n```js\nx\n```"), "```py\n|\n```\n\n```js\nx\n```");
+});
+
+test("Enter is unchanged everywhere else", () => {
+  assert.equal(enterAt("```js\nx();\n```|"), null, "after a closing fence");
+  assert.equal(enterAt("```js|\nx();\n```"), null, "at the top of a block that is already closed");
+  assert.equal(enterAt("```js|x"), null, "text after the cursor");
+  assert.equal(enterAt("``|"), null, "only two backticks");
+  assert.equal(enterAt("```a`b|"), null, "a backtick in the info: inline code, not a fence");
+  assert.equal(enterAt("text ```|"), null, "not at the start of the line");
+  assert.equal(enterAt("```md\n```js|"), null, "a fence typed inside a code block is its content or its end");
+});
+
+test("Enter at the top of an existing block that contains fence-like text is unchanged", () => {
+  // A plain ``` or a shorter fence inside is ordinary content: the block is really closed.
+  assert.equal(enterAt("````md|\n```js\nx\n```\n````"), null);
+  assert.equal(enterAt("```sh|\necho '```'\n```"), null);
 });
