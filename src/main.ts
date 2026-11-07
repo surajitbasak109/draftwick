@@ -9,6 +9,7 @@ import { createAutosave } from "./autosave";
 import { createChoicePrompt, type Choice, type ChoiceOptions } from "./choice";
 import { createEditor } from "./editor";
 import { detectEol, eolName } from "./lineEndings";
+import { codeColourStyle, highlightCodeBlocks } from "./codeColours";
 import { contentStyle, htmlPage, previewHtml } from "./markdownHtml";
 import { createRenamePrompt } from "./rename";
 import { createShortcutsHelp } from "./shortcutsHelp";
@@ -414,7 +415,10 @@ let previewOpen = false;
 
 // The same content styling as an exported page, with the app's theme colours (styles.css).
 const previewStyle = document.createElement("style");
-previewStyle.textContent = contentStyle("#preview-body");
+// Code blocks use the editor's colours too (codeColours.ts).
+previewStyle.textContent = contentStyle("#preview-body") + codeColourStyle("#preview-body");
+/** Counts preview renders, so code colours that arrive late only go into the preview they were for. */
+let previewRender = 0;
 document.head.append(previewStyle);
 
 /**
@@ -434,6 +438,8 @@ function togglePreview() {
   previewBody.innerHTML = previewHtml(editor.getDoc().replace(/\r\n?/g, "\n"));
   previewEl.hidden = false;
   previewOpen = true;
+  const render = ++previewRender;
+  void highlightCodeBlocks(previewBody, () => previewOpen && render === previewRender);
   syncPreviewTick();
   // Open at the block the cursor is in: the last one starting on or before the cursor's line.
   // In the first block, stay at the very top.
@@ -453,6 +459,7 @@ function togglePreview() {
 function closePreview(focusEditor: boolean) {
   if (!previewOpen) return;
   previewOpen = false;
+  previewRender++;
   previewEl.hidden = true;
   previewBody.replaceChildren();
   syncPreviewTick();

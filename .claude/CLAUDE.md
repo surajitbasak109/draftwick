@@ -36,7 +36,7 @@ A small cross-platform desktop editor for quick drafts (meeting notes, pasted ch
 
 **Frontend (`src`)**
 - `main.ts`: the open draft (`current`), actions (`handlers`, `runAction`), start-up, the autosave policy, the welcome screen, settings handling.
-- `autosave.ts` (debounce, `flush(explicit)`), `editor.ts` (CodeMirror; keeps each file's line endings), `codeLanguages.ts` (which language highlights a fenced code block, with aliases such as `rs` and `py`; grammars load on first use), `api.ts` (typed `invoke` wrappers; JS arguments are camelCase, Rust's are snake_case, e.g. `createIfMissing`), `jsonc.ts` (tokenizer for JSON with comments), and small overlays (`choice.ts`, `about.ts`, `shortcutsHelp.ts`, `settingsDialog.ts`, `switcher.ts`, `rename.ts`).
+- `autosave.ts` (debounce, `flush(explicit)`), `editor.ts` (CodeMirror; keeps each file's line endings), `codeLanguages.ts` (which language highlights a fenced code block, with aliases such as `rs` and `py`; grammars load on first use), `codeColours.ts` (the one table of code colours, used by the editor and by View > Preview), `fences.ts` (Enter after an opening fence adds the closing one; a closing fence on an indented line still closes), `api.ts` (typed `invoke` wrappers; JS arguments are camelCase, Rust's are snake_case, e.g. `createIfMissing`), `jsonc.ts` (tokenizer for JSON with comments), and small overlays (`choice.ts`, `about.ts`, `shortcutsHelp.ts`, `settingsDialog.ts`, `switcher.ts`, `rename.ts`).
 
 ## Behaviour that must not break
 

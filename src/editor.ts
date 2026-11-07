@@ -7,6 +7,7 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { tags as t } from "@lezer/highlight";
 import { linter, lintGutter } from "@codemirror/lint";
 import type { SettingsDiagnostic } from "./api";
+import { CODE_COLOURS } from "./codeColours";
 import { codeLanguageFor } from "./codeLanguages";
 import { closingFences, fenceOnEnter } from "./fences";
 import { jsonc } from "./jsonc";
@@ -128,21 +129,9 @@ const highlight = HighlightStyle.define([
   { tag: t.monospace, color: "var(--hl-code)" },
   { tag: t.quote, color: "var(--hl-muted)", fontStyle: "italic" },
   { tag: [t.processingInstruction, t.contentSeparator], color: "var(--hl-muted)" },
-  // Inside fenced code blocks, in whatever language the block names. Plain names and punctuation
-  // keep the normal text colour, so the colours mark only what helps reading code.
-  { tag: [t.keyword, t.controlKeyword, t.definitionKeyword, t.moduleKeyword, t.operatorKeyword, t.self], color: "var(--hl-keyword)" },
-  { tag: [t.string, t.special(t.string), t.regexp, t.character, t.docString], color: "var(--hl-string)" },
-  { tag: [t.number, t.bool, t.null, t.atom, t.unit], color: "var(--hl-number)" },
-  { tag: [t.comment, t.lineComment, t.blockComment, t.docComment], color: "var(--hl-comment)" },
-  { tag: [t.function(t.variableName), t.function(t.definition(t.variableName)), t.function(t.propertyName), t.macroName], color: "var(--hl-function)" },
-  { tag: [t.typeName, t.className, t.namespace, t.definition(t.typeName), t.standard(t.typeName)], color: "var(--hl-type)" },
-  { tag: [t.propertyName, t.attributeName, t.labelName], color: "var(--hl-property)" },
-  { tag: [t.tagName, t.angleBracket], color: "var(--hl-keyword)" },
-  { tag: [t.special(t.variableName), t.constant(t.variableName)], color: "var(--hl-number)" },
-  { tag: [t.meta, t.annotation, t.escape], color: "var(--hl-muted)" },
-  { tag: [t.inserted], color: "var(--hl-string)" },
-  { tag: [t.deleted, t.invalid], color: "var(--danger)" },
-  { tag: [t.changed], color: "var(--hl-number)" },
+  // Inside fenced code blocks, in whatever language the block names; the same table colours code
+  // in View > Preview.
+  ...CODE_COLOURS.map((c) => ({ tag: c.tags, color: c.colour })),
 ]);
 
 // Colours for the settings file (JSON with comments). Like the Markdown ones, they come from CSS
