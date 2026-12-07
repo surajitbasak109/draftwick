@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>dev.draftwick.app</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Draftwick</name>
+  <summary>Fast Markdown and text drafts</summary>
+  <description>
+    <p>Draftwick is a minimal editor for writing Markdown and plain text drafts.</p>
+  </description>
+  <launchable type="desktop-id">Draftwick.desktop</launchable>
+  <url type="homepage">https://github.com/surajitbasak109/draftwick</url>
+  <developer id="dev.draftwick">
+    <name>Surajit Basak</name>
+  </developer>
+</component>

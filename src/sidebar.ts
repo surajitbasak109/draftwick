@@ -13,6 +13,7 @@ const PENCIL_ICON = svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 
 
 export interface Sidebar {
   render(notes: NoteMeta[], activePath: string | null): void;
+  focusedNote(): NoteMeta | null;
   toggle(): void;
   isVisible(): boolean;
 }
@@ -24,6 +25,7 @@ export function createSidebar(
   onDelete: (note: NoteMeta) => void,
   onRename: (note: NoteMeta) => void,
 ): Sidebar {
+  const items = new WeakMap<Element, NoteMeta>();
   return {
     render(notes, activePath) {
       const frag = document.createDocumentFragment();
@@ -35,6 +37,7 @@ export function createSidebar(
         item.className = "note-item";
         item.textContent = note.name;
         item.title = note.path;
+        items.set(item, note);
         item.addEventListener("click", () => onSelect(note));
         item.addEventListener("contextmenu", (e) => {
           e.preventDefault();
@@ -60,6 +63,7 @@ export function createSidebar(
       }
       el.replaceChildren(frag);
     },
+    focusedNote: () => document.activeElement ? items.get(document.activeElement) ?? null : null,
     toggle() {
       app.classList.toggle("sidebar-hidden");
     },

@@ -114,6 +114,7 @@ pub const ACTIONS: &[Action] = &[
     // ---- Keyboard shortcut only, for now ----
     Action::new("quick_switcher", "Go to draft", Some("CmdOrCtrl+P"), None, true),
     Action::new("rename", "Rename draft", Some("CmdOrCtrl+Shift+R"), None, true),
+    Action::new("rename_selected", "Rename selected file", Some("F2"), None, true),
     // ---- Help ----
     // Help is harmless without a notes folder, so it stays available on the welcome screen.
     // About is an in-app dialog rather than the native one: the native GTK dialog has no parent
