@@ -1,6 +1,6 @@
 import { Compartment, EditorSelection, EditorState, countColumn, type Extension } from "@codemirror/state";
 import { EditorView, drawSelection, keymap, lineNumbers } from "@codemirror/view";
-import { defaultKeymap, history, historyKeymap, indentLess, indentMore, redo, undo } from "@codemirror/commands";
+import { addCursorAbove, addCursorBelow, copyLineDown, defaultKeymap, history, historyKeymap, indentLess, indentMore, redo, selectLine, undo } from "@codemirror/commands";
 import { search, searchKeymap } from "@codemirror/search";
 import { HighlightStyle, indentUnit, syntaxHighlighting } from "@codemirror/language";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
@@ -197,6 +197,10 @@ function extensionsFor(
     EditorView.clickAddsSelectionRange.of((e) => e.ctrlKey || e.metaKey),
     keymap.of([
       { key: "Mod-h", run: openReplacePanel, preventDefault: true },
+      { key: "Mod-l", run: selectLine, preventDefault: true },
+      { key: "Mod-Shift-ArrowUp", run: addCursorAbove, preventDefault: true },
+      { key: "Mod-Shift-ArrowDown", run: addCursorBelow, preventDefault: true },
+      { key: "Mod-Shift-d", run: copyLineDown, preventDefault: true },
       ...searchKeymap,
       ...historyKeymap,
       ...defaultKeymap,

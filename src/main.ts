@@ -745,6 +745,11 @@ const handlers: Record<string, () => void> = {
   toggle_sidebar: () => toggleSidebar(),
   change_folder: () => void changeNotesDir(),
   rename: () => startRename(),
+  rename_selected: () => {
+    const note = sidebar.focusedNote();
+    if (note) startRenameOf(note);
+    else if (current.path !== null) startRename();
+  },
   about: () =>
     void api
       .getAbout()
