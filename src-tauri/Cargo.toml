@@ -1,6 +1,6 @@
 [package]
 name = "draftwick"
-version = "0.2.0"
+version = "0.3.0"
 description = "A fast, minimal editor for quick Markdown and text drafts"
 license = "MIT"
 repository = "https://github.com/surajitbasak109/draftwick"
