@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Draftwick
+Comment=Fast Markdown and text drafts
+Exec=draftwick
+Icon=draftwick
+Categories=Utility;
+Terminal=false
+NoDisplay=true
